@@ -19,5 +19,5 @@ def draw(frame, hands: list[Hand], strings: list[VirtualString], now: float) -> 
         for tip in FINGERTIPS:
             x, y = hand.points[tip]
             cv2.circle(frame, (int(x), int(y)), 7, (240, 201, 76), -1)
-    cv2.putText(frame, "B blur | I custom background | C clear | Q quit",
+    cv2.putText(frame, "B blur | C clear | Q quit",
                 (12, 28), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
