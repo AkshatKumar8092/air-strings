@@ -1,4 +1,6 @@
 """Wiring only: capture, track, apply gestures, play, draw."""
+from __future__ import annotations
+
 import time
 
 import cv2
@@ -11,6 +13,8 @@ from .gestures.pin import PinGesture
 from .instrument.instrument import Instrument
 from .render.overlay import draw
 from .tracking.mediapipe_tracker import MediaPipeTracker
+from .gestures.pitch import PitchKnobGesture
+from .render.knobs import draw_knobs
 
 WINDOW = "Air Strings"
 
@@ -23,7 +27,7 @@ def run(config: Config = Config(), background_path: str | None = None) -> None:
     synth = Synth()
     background = BackgroundFilter(background_path)
     instrument = Instrument(config)
-    gestures: list[Gesture] = [PinGesture(config)]  # register new gestures here
+    gestures: list[Gesture] = [PinGesture(config), PitchKnobGesture(config)]
 
     try:
         while True:
@@ -45,6 +49,7 @@ def run(config: Config = Config(), background_path: str | None = None) -> None:
                 synth.play(s.frequency)
 
             draw(frame, hands, instrument.strings, now)
+            draw_knobs(frame, instrument)
             cv2.imshow(WINDOW, frame)
             key = cv2.waitKey(1) & 0xFF
             if key == ord("q"):
