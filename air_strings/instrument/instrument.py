@@ -10,6 +10,11 @@ class Instrument:
         self.config = config
         self.strings: list[VirtualString] = []
         self._previous: dict[tuple[str, int], Point] = {}
+        self.selected: VirtualString | None = None
+        self.hovered: VirtualString | None = None
+        self.hover_progress = 0.0
+        self.muted_hands: set[str] = set()
+        self._pending: list[VirtualString] = []
 
     def add_string(self, a: Point, b: Point, frame_width: int, now: float) -> None:
         length = dist(a, b)
@@ -21,10 +26,24 @@ class Instrument:
 
     def clear(self) -> None:
         self.strings.clear()
+        self._pending.clear()
+        self.selected = self.hovered = None
+
+    def turn_knob(self, s: VirtualString, direction: int, now: float) -> None:
+        c = self.config
+        knob = max(-c.knob_limit, min(c.knob_limit, s.knob + direction * c.knob_step))
+        if knob == s.knob:
+            return
+        s.knob = knob
+        hz = s.base_frequency * 2 ** (knob / c.knob_per_semitone / 12)
+        s.frequency = max(c.knob_min_hz, min(c.knob_max_hz, hz))
+        s.plucked_at = now
+        self._pending.append(s)
 
     def update(self, hands: list[Hand], now: float) -> list[VirtualString]:
         """Return the strings plucked during this frame."""
-        current = {(h.id, tip): h.points[tip] for h in hands for tip in FINGERTIPS}
+        current = {(h.id, tip): h.points[tip] for h in hands
+                   if h.id not in self.muted_hands for tip in FINGERTIPS}
         plucked = []
         for key, end in current.items():
             start = self._previous.get(key)
@@ -37,4 +56,6 @@ class Instrument:
                     s.plucked_at = now
                     plucked.append(s)
         self._previous = current
+        plucked += self._pending
+        self._pending.clear()
         return plucked
